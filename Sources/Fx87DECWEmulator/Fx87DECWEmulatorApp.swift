@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 @main
@@ -11,49 +12,43 @@ struct Fx87DECWEmulatorApp: App {
     }
 }
 
-// MARK: - Frontend/backend contract types
+// MARK: - Window
 
-/// Stable identifier for every physical key target on the fx-87DE CW.
-/// See docs/frontend-backend-contract.md.
-enum CalculatorKeyID: Hashable {
-    case on, home, settings, back, pageUp, pageDown
-    case cursorUp, cursorDown, cursorLeft, cursorRight, ok
-    case shift, variable, function, catalog, tools
-    case variableX, fraction, squareRoot, power, square, logBase
-    case ans, sin, cos, tan, openParenthesis, closeParenthesis
-    case digit(Int), delete, allClear, multiply, divide, add, subtract
-    case decimalSeparator, exponent, format, execute
+/// Application adapter: owns the engine, forwards key events and publishes the latest LCD frame.
+@MainActor
+final class CalculatorController: ObservableObject {
+    @Published private(set) var displayFrame: CalculatorDisplayFrame
+    private let core = CalculatorCore()
+    private var powerOffTimer: Timer?
 
-    var identifier: String {
-        switch self {
-        case .digit(let value): return "digit\(value)"
-        default: return String(describing: self)
+    init() {
+        displayFrame = core.displayFrame
+        restartPowerOffTimer()
+    }
+
+    func press(_ key: CalculatorKeyID) {
+        core.press(key)
+        displayFrame = core.displayFrame
+        restartPowerOffTimer()
+    }
+
+    /// Auto power-off after the configured minutes without a key press (SETTINGS > Ausschaltautom.).
+    private func restartPowerOffTimer() {
+        powerOffTimer?.invalidate()
+        let interval = TimeInterval(core.settings.autoPowerOffMinutes * 60)
+        powerOffTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.core.autoPowerOff()
+                self.displayFrame = self.core.displayFrame
+            }
         }
     }
 }
 
-/// Immutable monochrome LCD frame: 192 × 63 pixels, row-major.
-struct CalculatorDisplayFrame: Equatable {
-    static let width = 192
-    static let height = 63
-    static let blank = CalculatorDisplayFrame(pixels: Array(repeating: false, count: width * height))
-
-    let pixels: [Bool]
-
-    init(pixels: [Bool]) {
-        precondition(pixels.count == Self.width * Self.height, "Display frame must contain 192 × 63 pixels")
-        self.pixels = pixels
-    }
-
-    func isActive(row: Int, column: Int) -> Bool {
-        pixels[row * Self.width + column]
-    }
-}
-
-// MARK: - Window
-
 private struct CalculatorWindow: View {
-    @State private var displayFrame = CalculatorDisplayFrame.blank
+    @StateObject private var controller = CalculatorController()
+    @State private var keyMonitor: Any?
 
     var body: some View {
         GeometryReader { geometry in
@@ -62,12 +57,66 @@ private struct CalculatorWindow: View {
                 (geometry.size.height - 40) / Layout.bodySize.height
             )
 
-            CalculatorBody(scale: max(scale, 1), displayFrame: displayFrame) { _ in
-                // No engine yet: key presses are visual only.
+            CalculatorBody(scale: max(scale, 1), displayFrame: controller.displayFrame) { key in
+                controller.press(key)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Palette.window)
+        .onAppear {
+            keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+                guard let keys = MacKeyboard.keys(for: event) else { return event }
+                keys.forEach(controller.press)
+                return nil
+            }
+        }
+        .onDisappear {
+            if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        }
+    }
+}
+
+/// Maps the Mac keyboard to calculator keys, for convenience.
+private enum MacKeyboard {
+    static func keys(for event: NSEvent) -> [CalculatorKeyID]? {
+        guard event.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return nil }
+
+        switch event.keyCode {
+        case 36, 76: return [.execute]      // Return, keypad Enter
+        case 51: return [.delete]           // Backspace
+        case 53: return [.allClear]         // Escape
+        case 123: return [.cursorLeft]
+        case 124: return [.cursorRight]
+        case 125: return [.cursorDown]
+        case 126: return [.cursorUp]
+        default: break
+        }
+
+        guard let character = event.characters?.first else { return nil }
+        if let digit = character.wholeNumberValue, character.isASCII { return [.digit(digit)] }
+
+        switch character {
+        case ",", ".": return [.decimalSeparator]
+        case "+": return [.add]
+        case "-": return [.subtract]
+        case "*": return [.multiply]
+        case "/": return [.divide]
+        case "(": return [.openParenthesis]
+        case ")": return [.closeParenthesis]
+        case "^": return [.power]
+        case ";": return [.shift, .closeParenthesis]
+        case "x": return [.variableX]
+        case "p": return [.shift, .digit(7)]
+        case "e": return [.exponent]
+        case "s": return [.sin]
+        case "c": return [.cos]
+        case "t": return [.tan]
+        case "r": return [.squareRoot]
+        case "l": return [.logBase]
+        case "a": return [.ans]
+        case "=": return [.execute]
+        default: return nil
+        }
     }
 }
 
@@ -397,6 +446,7 @@ private struct LCDPanel: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Calculator display")
+        .accessibilityValue(frame == .blank ? "Blank" : "Showing content")
     }
 }
 
@@ -430,8 +480,10 @@ private struct DotMatrix: View {
                 }
             }
 
-            context.fill(inactive, with: .color(Palette.lcdInk.opacity(0.045)))
-            context.fill(active, with: .color(Palette.lcdInk))
+            // Contrast 0–9 (default 5) changes how dark the dots are.
+            let level = Double(frame.contrast - CalculatorDisplayFrame.defaultContrast)
+            context.fill(inactive, with: .color(Palette.lcdInk.opacity(max(0, 0.045 + level * 0.012))))
+            context.fill(active, with: .color(Palette.lcdInk.opacity(min(1, 0.9 + level * 0.025))))
         }
     }
 }

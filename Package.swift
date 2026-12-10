@@ -12,6 +12,10 @@ let package = Package(
         .executableTarget(
             name: "Fx87DECWEmulator",
             resources: [.process("Assets.xcassets")]
+        ),
+        .testTarget(
+            name: "Fx87DECWEmulatorTests",
+            dependencies: ["Fx87DECWEmulator"]
         )
     ]
 )

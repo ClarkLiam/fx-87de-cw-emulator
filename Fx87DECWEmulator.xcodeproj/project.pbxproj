@@ -6,12 +6,64 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A10000000000000000000001 /* Fx87DECWEmulatorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000001 /* Fx87DECWEmulatorApp.swift */; };
+		5A0000000000000000000001 /* Fx87DECWEmulatorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000001 /* Fx87DECWEmulatorApp.swift */; };
+		5A0000000000000000000002 /* BaseNApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000002 /* BaseNApp.swift */; };
+		5A0000000000000000000003 /* Distribution.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000003 /* Distribution.swift */; };
+		5A0000000000000000000004 /* MathBox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000004 /* MathBox.swift */; };
+		5A0000000000000000000005 /* Spreadsheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000005 /* Spreadsheet.swift */; };
+		5A0000000000000000000006 /* Statistics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000006 /* Statistics.swift */; };
+		5A0000000000000000000007 /* TableApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000007 /* TableApp.swift */; };
+		5A0000000000000000000008 /* CalculatorCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000008 /* CalculatorCore.swift */; };
+		5A0000000000000000000009 /* Contract.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000009 /* Contract.swift */; };
+		5A000000000000000000000A /* MathLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B000000000000000000000A /* MathLayout.swift */; };
+		5A000000000000000000000B /* PixelCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B000000000000000000000B /* PixelCanvas.swift */; };
+		5A000000000000000000000C /* PixelFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B000000000000000000000C /* PixelFont.swift */; };
+		5A000000000000000000000D /* QRCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B000000000000000000000D /* QRCode.swift */; };
+		5A000000000000000000000E /* ExpressionInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B000000000000000000000E /* ExpressionInput.swift */; };
+		5A000000000000000000000F /* MathEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B000000000000000000000F /* MathEditor.swift */; };
+		5A0000000000000000000010 /* Evaluator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000010 /* Evaluator.swift */; };
+		5A0000000000000000000011 /* MathItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000011 /* MathItem.swift */; };
+		5A0000000000000000000012 /* Rational.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000012 /* Rational.swift */; };
+		5A0000000000000000000013 /* ReferenceData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000013 /* ReferenceData.swift */; };
+		5A0000000000000000000014 /* ResultFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000014 /* ResultFormatter.swift */; };
+		5A0000000000000000000015 /* Value.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000015 /* Value.swift */; };
+		5A0000000000000000000016 /* CalculateApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000016 /* CalculateApp.swift */; };
+		5A0000000000000000000017 /* CommonMenus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000017 /* CommonMenus.swift */; };
+		5A0000000000000000000018 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000018 /* Components.swift */; };
+		5A0000000000000000000019 /* HomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000019 /* HomeScreen.swift */; };
+		5A000000000000000000001A /* MenuScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B000000000000000000001A /* MenuScreen.swift */; };
+		5A000000000000000000001B /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B000000000000000000001B /* Settings.swift */; };
 		A10000000000000000000002 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000003 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		B10000000000000000000001 /* Fx87DECWEmulatorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Fx87DECWEmulatorApp.swift; sourceTree = "<group>"; };
+		5B0000000000000000000001 /* Fx87DECWEmulatorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Fx87DECWEmulatorApp.swift; sourceTree = "<group>"; };
+		5B0000000000000000000002 /* BaseNApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Apps/BaseNApp.swift; sourceTree = "<group>"; };
+		5B0000000000000000000003 /* Distribution.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Apps/Distribution.swift; sourceTree = "<group>"; };
+		5B0000000000000000000004 /* MathBox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Apps/MathBox.swift; sourceTree = "<group>"; };
+		5B0000000000000000000005 /* Spreadsheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Apps/Spreadsheet.swift; sourceTree = "<group>"; };
+		5B0000000000000000000006 /* Statistics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Apps/Statistics.swift; sourceTree = "<group>"; };
+		5B0000000000000000000007 /* TableApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Apps/TableApp.swift; sourceTree = "<group>"; };
+		5B0000000000000000000008 /* CalculatorCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/CalculatorCore.swift; sourceTree = "<group>"; };
+		5B0000000000000000000009 /* Contract.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Contract.swift; sourceTree = "<group>"; };
+		5B000000000000000000000A /* MathLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Display/MathLayout.swift; sourceTree = "<group>"; };
+		5B000000000000000000000B /* PixelCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Display/PixelCanvas.swift; sourceTree = "<group>"; };
+		5B000000000000000000000C /* PixelFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Display/PixelFont.swift; sourceTree = "<group>"; };
+		5B000000000000000000000D /* QRCode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Display/QRCode.swift; sourceTree = "<group>"; };
+		5B000000000000000000000E /* ExpressionInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Editor/ExpressionInput.swift; sourceTree = "<group>"; };
+		5B000000000000000000000F /* MathEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Editor/MathEditor.swift; sourceTree = "<group>"; };
+		5B0000000000000000000010 /* Evaluator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Math/Evaluator.swift; sourceTree = "<group>"; };
+		5B0000000000000000000011 /* MathItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Math/MathItem.swift; sourceTree = "<group>"; };
+		5B0000000000000000000012 /* Rational.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Math/Rational.swift; sourceTree = "<group>"; };
+		5B0000000000000000000013 /* ReferenceData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Math/ReferenceData.swift; sourceTree = "<group>"; };
+		5B0000000000000000000014 /* ResultFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Math/ResultFormatter.swift; sourceTree = "<group>"; };
+		5B0000000000000000000015 /* Value.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Math/Value.swift; sourceTree = "<group>"; };
+		5B0000000000000000000016 /* CalculateApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Screens/CalculateApp.swift; sourceTree = "<group>"; };
+		5B0000000000000000000017 /* CommonMenus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Screens/CommonMenus.swift; sourceTree = "<group>"; };
+		5B0000000000000000000018 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Screens/Components.swift; sourceTree = "<group>"; };
+		5B0000000000000000000019 /* HomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Screens/HomeScreen.swift; sourceTree = "<group>"; };
+		5B000000000000000000001A /* MenuScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Screens/MenuScreen.swift; sourceTree = "<group>"; };
+		5B000000000000000000001B /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Settings.swift; sourceTree = "<group>"; };
 		B10000000000000000000002 /* Fx87DECWEmulator.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Fx87DECWEmulator.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10000000000000000000003 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Sources/Fx87DECWEmulator/Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -29,7 +81,33 @@
 		D10000000000000000000001 = {
 			isa = PBXGroup;
 			children = (
-				B10000000000000000000001 /* Fx87DECWEmulatorApp.swift */,
+				5B0000000000000000000001 /* Fx87DECWEmulatorApp.swift */,
+				5B0000000000000000000002 /* BaseNApp.swift */,
+				5B0000000000000000000003 /* Distribution.swift */,
+				5B0000000000000000000004 /* MathBox.swift */,
+				5B0000000000000000000005 /* Spreadsheet.swift */,
+				5B0000000000000000000006 /* Statistics.swift */,
+				5B0000000000000000000007 /* TableApp.swift */,
+				5B0000000000000000000008 /* CalculatorCore.swift */,
+				5B0000000000000000000009 /* Contract.swift */,
+				5B000000000000000000000A /* MathLayout.swift */,
+				5B000000000000000000000B /* PixelCanvas.swift */,
+				5B000000000000000000000C /* PixelFont.swift */,
+				5B000000000000000000000D /* QRCode.swift */,
+				5B000000000000000000000E /* ExpressionInput.swift */,
+				5B000000000000000000000F /* MathEditor.swift */,
+				5B0000000000000000000010 /* Evaluator.swift */,
+				5B0000000000000000000011 /* MathItem.swift */,
+				5B0000000000000000000012 /* Rational.swift */,
+				5B0000000000000000000013 /* ReferenceData.swift */,
+				5B0000000000000000000014 /* ResultFormatter.swift */,
+				5B0000000000000000000015 /* Value.swift */,
+				5B0000000000000000000016 /* CalculateApp.swift */,
+				5B0000000000000000000017 /* CommonMenus.swift */,
+				5B0000000000000000000018 /* Components.swift */,
+				5B0000000000000000000019 /* HomeScreen.swift */,
+				5B000000000000000000001A /* MenuScreen.swift */,
+				5B000000000000000000001B /* Settings.swift */,
 				B10000000000000000000003 /* Assets.xcassets */,
 				D10000000000000000000002 /* Products */,
 			);
@@ -68,7 +146,33 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A10000000000000000000001 /* Fx87DECWEmulatorApp.swift in Sources */,
+				5A0000000000000000000001 /* Fx87DECWEmulatorApp.swift in Sources */,
+				5A0000000000000000000002 /* BaseNApp.swift in Sources */,
+				5A0000000000000000000003 /* Distribution.swift in Sources */,
+				5A0000000000000000000004 /* MathBox.swift in Sources */,
+				5A0000000000000000000005 /* Spreadsheet.swift in Sources */,
+				5A0000000000000000000006 /* Statistics.swift in Sources */,
+				5A0000000000000000000007 /* TableApp.swift in Sources */,
+				5A0000000000000000000008 /* CalculatorCore.swift in Sources */,
+				5A0000000000000000000009 /* Contract.swift in Sources */,
+				5A000000000000000000000A /* MathLayout.swift in Sources */,
+				5A000000000000000000000B /* PixelCanvas.swift in Sources */,
+				5A000000000000000000000C /* PixelFont.swift in Sources */,
+				5A000000000000000000000D /* QRCode.swift in Sources */,
+				5A000000000000000000000E /* ExpressionInput.swift in Sources */,
+				5A000000000000000000000F /* MathEditor.swift in Sources */,
+				5A0000000000000000000010 /* Evaluator.swift in Sources */,
+				5A0000000000000000000011 /* MathItem.swift in Sources */,
+				5A0000000000000000000012 /* Rational.swift in Sources */,
+				5A0000000000000000000013 /* ReferenceData.swift in Sources */,
+				5A0000000000000000000014 /* ResultFormatter.swift in Sources */,
+				5A0000000000000000000015 /* Value.swift in Sources */,
+				5A0000000000000000000016 /* CalculateApp.swift in Sources */,
+				5A0000000000000000000017 /* CommonMenus.swift in Sources */,
+				5A0000000000000000000018 /* Components.swift in Sources */,
+				5A0000000000000000000019 /* HomeScreen.swift in Sources */,
+				5A000000000000000000001A /* MenuScreen.swift in Sources */,
+				5A000000000000000000001B /* Settings.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

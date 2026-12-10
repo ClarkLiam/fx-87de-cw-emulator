@@ -56,4 +56,16 @@ The renderer owns the LCD colors, bezel, and inactive-pixel appearance. The engi
 
 ## Current implementation status
 
-`CalculatorKeyID` (one case per physical key target) and `CalculatorDisplayFrame` (192 × 63, row-major, `blank` by default) exist in the source. Every key press calls an `onKeyPress(CalculatorKeyID)` closure, and the LCD renders whatever frame it is given. No engine is connected yet: the closure does nothing and the frame stays blank.
+The contract is live.
+
+- `Sources/Fx87DECWEmulator/Engine/` holds the engine (pure Swift, Foundation only):
+  - `Contract.swift`: `CalculatorKeyID`, `CalculatorDisplayFrame` (pixels + contrast).
+  - `CalculatorCore.swift`: global keys, the screen stack, memories, status bar.
+  - `Settings.swift`.
+  - `Math/`: exact values (`Rational`, `Value`), the expression tree (`MathItem`), the `Evaluator` and the `ResultFormatter`.
+  - `Editor/`: `MathEditor` and `ExpressionInput`.
+  - `Display/`: pixel fonts, canvas, 2D math layout, QR code.
+  - `Screens/`: menus, settings, the HOME screen, the Berechnung app, shared parameter, list and grid components.
+  - `Apps/`: Statistik, Verteilung, Tabellenk., Wertetab., Basis-N, Mathebox.
+- The adapter is `CalculatorController` (`@MainActor ObservableObject`) in the app file. It forwards each key press to `CalculatorCore.press(_:)` and publishes `displayFrame`. The engine itself is a plain class rather than an `ObservableObject`, so it stays free of SwiftUI and Combine.
+- Keys the engine does not handle yet (HOME, SETTINGS, BACK, VARIABLE, FUNCTION, CATALOG, TOOLS, FORMAT, page and up/down cursor keys, and several SHIFT functions) are accepted and ignored.
