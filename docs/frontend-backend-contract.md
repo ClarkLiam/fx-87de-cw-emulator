@@ -56,4 +56,4 @@ The renderer owns the LCD colors, bezel, and inactive-pixel appearance. The engi
 
 ## Current implementation status
 
-The contract is documented but not yet wired into the app. The existing view still uses static sample content and does not send typed key events to an engine. The frontend source needs a follow-up implementation pass before this contract can be considered live.
+`CalculatorKeyID` (one case per physical key target) and `CalculatorDisplayFrame` (192 × 63, row-major, `blank` by default) exist in the source. Every key press calls an `onKeyPress(CalculatorKeyID)` closure, and the LCD renders whatever frame it is given. No engine is connected yet: the closure does nothing and the frame stays blank.

@@ -5,332 +5,667 @@ struct Fx87DECWEmulatorApp: App {
     var body: some Scene {
         WindowGroup {
             CalculatorWindow()
-                .frame(minWidth: 360, minHeight: 720)
+                .frame(minWidth: 300, minHeight: 600)
         }
         .defaultSize(width: 440, height: 900)
     }
 }
 
+// MARK: - Frontend/backend contract types
+
+/// Stable identifier for every physical key target on the fx-87DE CW.
+/// See docs/frontend-backend-contract.md.
+enum CalculatorKeyID: Hashable {
+    case on, home, settings, back, pageUp, pageDown
+    case cursorUp, cursorDown, cursorLeft, cursorRight, ok
+    case shift, variable, function, catalog, tools
+    case variableX, fraction, squareRoot, power, square, logBase
+    case ans, sin, cos, tan, openParenthesis, closeParenthesis
+    case digit(Int), delete, allClear, multiply, divide, add, subtract
+    case decimalSeparator, exponent, format, execute
+
+    var identifier: String {
+        switch self {
+        case .digit(let value): return "digit\(value)"
+        default: return String(describing: self)
+        }
+    }
+}
+
+/// Immutable monochrome LCD frame: 192 × 63 pixels, row-major.
+struct CalculatorDisplayFrame: Equatable {
+    static let width = 192
+    static let height = 63
+    static let blank = CalculatorDisplayFrame(pixels: Array(repeating: false, count: width * height))
+
+    let pixels: [Bool]
+
+    init(pixels: [Bool]) {
+        precondition(pixels.count == Self.width * Self.height, "Display frame must contain 192 × 63 pixels")
+        self.pixels = pixels
+    }
+
+    func isActive(row: Int, column: Int) -> Bool {
+        pixels[row * Self.width + column]
+    }
+}
+
+// MARK: - Window
+
 private struct CalculatorWindow: View {
+    @State private var displayFrame = CalculatorDisplayFrame.blank
+
     var body: some View {
         GeometryReader { geometry in
-            let calculatorWidth = min(geometry.size.width - 40, 420)
+            let scale = min(
+                (geometry.size.width - 40) / Layout.bodySize.width,
+                (geometry.size.height - 40) / Layout.bodySize.height
+            )
 
-            CalculatorBody()
-                .frame(width: max(calculatorWidth, 320))
-                .aspectRatio(0.47, contentMode: .fit)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            CalculatorBody(scale: max(scale, 1), displayFrame: displayFrame) { _ in
+                // No engine yet: key presses are visual only.
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Palette.window)
     }
 }
 
-private struct CalculatorBody: View {
-    var body: some View {
-        VStack(spacing: 0) {
-            CalculatorHeader()
-                .padding(.bottom, 12)
+// MARK: - Layout (units are measured from the front-view reference; body = 199 × 413)
 
-            LCDPanel()
-                .frame(height: 148)
+private enum Layout {
+    static let bodySize = CGSize(width: 199, height: 413)
 
-            Text("SCIENTIFIC CALCULATOR")
-                .font(.system(size: 8, weight: .semibold, design: .rounded))
-                .tracking(2.2)
-                .foregroundStyle(Palette.silkscreen)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding(.vertical, 9)
+    // Column centres
+    static let topColumns: [CGFloat] = [25, 54, 84, 114, 143, 172]
+    static let numberColumns: [CGFloat] = [25, 62, 99, 136, 172]
 
-            CalculatorKeypad()
+    // Row centres
+    static let navRow1: CGFloat = 162
+    static let navRow2: CGFloat = 188
+    static let modeRow: CGFloat = 221
+    static let functionRow1: CGFloat = 246
+    static let functionRow2: CGFloat = 272
+    static let numberRows: [CGFloat] = [302, 333, 363, 393]
+
+    static let navKey: CGFloat = 17
+    static let onKey: CGFloat = 15
+    static let cursorKey: CGFloat = 19
+    static let functionKey: CGFloat = 20.5
+    static let numberKey: CGFloat = 25.5
+    static let rocker = CGRect(x: 163.5, y: 155, width: 17, height: 44)
+}
+
+private enum KeyStyle {
+    case dark, light, shift
+}
+
+private enum KeyShape {
+    case circle(CGFloat)
+    case upperHalfCapsule(CGSize)
+    case lowerHalfCapsule(CGSize)
+
+    var size: CGSize {
+        switch self {
+        case .circle(let diameter): return CGSize(width: diameter, height: diameter)
+        case .upperHalfCapsule(let size), .lowerHalfCapsule(let size): return size
         }
-        .padding(16)
-        .background {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [Palette.shellHighlight, Palette.shell, Palette.shellShadow],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
-                .stroke(Palette.shellEdge, lineWidth: 1.5)
-        }
-        .shadow(color: .black.opacity(0.34), radius: 24, x: 0, y: 18)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("fx-87DE CW calculator visual prototype")
     }
 }
 
-private struct CalculatorHeader: View {
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("fx-87DE CW")
-                    .font(.system(size: 14, weight: .bold, design: .rounded))
-                    .foregroundStyle(Palette.marking)
+private enum KeyGlyph {
+    case none
+    case text(String, size: CGFloat, italic: Bool = false)
+    case symbol(String, size: CGFloat)
+    case doubleChevron(up: Bool)
+    case fraction
+    case power(base: String, exponent: String, size: CGFloat)
+    case logBase
+    case format
+}
 
-                Text("VISUAL PROTOTYPE")
-                    .font(.system(size: 7, weight: .medium, design: .rounded))
-                    .tracking(1.1)
-                    .foregroundStyle(Palette.silkscreen)
+private struct KeySpec: Identifiable {
+    let id: CalculatorKeyID
+    let center: CGPoint
+    let shape: KeyShape
+    let style: KeyStyle
+    let glyph: KeyGlyph
+    let name: String
+    let shiftLegend: String?
+
+    init(_ id: CalculatorKeyID, _ x: CGFloat, _ y: CGFloat, _ shape: KeyShape, _ style: KeyStyle, _ glyph: KeyGlyph, name: String, shift: String? = nil) {
+        self.id = id
+        self.center = CGPoint(x: x, y: y)
+        self.shape = shape
+        self.style = style
+        self.glyph = glyph
+        self.name = name
+        self.shiftLegend = shift
+    }
+}
+
+private struct SilkscreenLabel {
+    let text: String
+    let center: CGPoint
+    let isShift: Bool
+}
+
+private enum KeyMap {
+    static let keys: [KeySpec] = {
+        let c = Layout.topColumns
+        let n = Layout.numberColumns
+        let r = Layout.numberRows
+        let rocker = Layout.rocker
+        let halfRocker = CGSize(width: rocker.width, height: rocker.height / 2)
+        let fn = KeyShape.circle(Layout.functionKey)
+        let num = KeyShape.circle(Layout.numberKey)
+        let digitSize: CGFloat = 12
+
+        return [
+            // Navigation band
+            KeySpec(.on, c[0], Layout.navRow1, .circle(Layout.onKey), .dark, .none, name: "On"),
+            KeySpec(.home, c[1], Layout.navRow1, .circle(Layout.navKey), .dark, .symbol("house", size: 7), name: "Home"),
+            KeySpec(.settings, c[0], Layout.navRow2, .circle(Layout.navKey), .dark, .symbol("slider.horizontal.3", size: 7), name: "Settings"),
+            KeySpec(.back, c[1], Layout.navRow2, .circle(Layout.navKey), .dark, .symbol("arrow.uturn.backward", size: 6.5), name: "Back"),
+            KeySpec(.cursorUp, c[3], Layout.navRow1, .circle(Layout.cursorKey), .dark, .symbol("chevron.up", size: 6), name: "Cursor up"),
+            KeySpec(.cursorLeft, c[2] - 2, Layout.navRow2, .circle(Layout.cursorKey), .dark, .symbol("chevron.left", size: 6), name: "Cursor left"),
+            KeySpec(.ok, c[3], Layout.navRow2, .circle(Layout.cursorKey), .dark, .text("OK", size: 6.5), name: "OK"),
+            KeySpec(.cursorRight, c[4] + 2, Layout.navRow2, .circle(Layout.cursorKey), .dark, .symbol("chevron.right", size: 6), name: "Cursor right"),
+            KeySpec(.cursorDown, c[3], Layout.navRow2 + 27, .circle(Layout.cursorKey), .dark, .symbol("chevron.down", size: 6), name: "Cursor down"),
+            KeySpec(.pageUp, rocker.midX, rocker.minY + halfRocker.height / 2, .upperHalfCapsule(halfRocker), .dark, .doubleChevron(up: true), name: "Page up"),
+            KeySpec(.pageDown, rocker.midX, rocker.maxY - halfRocker.height / 2, .lowerHalfCapsule(halfRocker), .dark, .doubleChevron(up: false), name: "Page down"),
+
+            // Mode band
+            KeySpec(.shift, c[0], Layout.modeRow, fn, .shift, .symbol("shift", size: 8), name: "Shift"),
+            KeySpec(.variable, c[1], Layout.modeRow, fn, .light, .text("⇆𝑥", size: 8), name: "Variable"),
+            KeySpec(.function, c[2], Layout.modeRow, fn, .light, .text("f(𝑥)", size: 7.5), name: "Function"),
+            KeySpec(.catalog, c[4], Layout.modeRow, fn, .light, .symbol("book", size: 8), name: "Catalog"),
+            KeySpec(.tools, c[5], Layout.modeRow, fn, .light, .symbol("ellipsis", size: 8), name: "Tools"),
+
+            // Function bands
+            KeySpec(.variableX, c[0], Layout.functionRow1, fn, .light, .text("𝑥", size: 10, italic: true), name: "x", shift: "QR"),
+            KeySpec(.fraction, c[1], Layout.functionRow1, fn, .light, .fraction, name: "Fraction", shift: "■▫⁄▫"),
+            KeySpec(.squareRoot, c[2], Layout.functionRow1, fn, .light, .text("√■", size: 8.5), name: "Square root", shift: "ⁿ√"),
+            KeySpec(.power, c[3], Layout.functionRow1, fn, .light, .power(base: "■", exponent: "□", size: 8.5), name: "Power", shift: "■⁻¹"),
+            KeySpec(.square, c[4], Layout.functionRow1, fn, .light, .power(base: "■", exponent: "2", size: 8.5), name: "Square", shift: "log"),
+            KeySpec(.logBase, c[5], Layout.functionRow1, fn, .light, .logBase, name: "Logarithm with base", shift: "ln"),
+
+            KeySpec(.ans, c[0], Layout.functionRow2, fn, .light, .text("Ans", size: 7), name: "Answer"),
+            KeySpec(.sin, c[1], Layout.functionRow2, fn, .light, .text("sin", size: 7.5), name: "Sine", shift: "sin⁻¹"),
+            KeySpec(.cos, c[2], Layout.functionRow2, fn, .light, .text("cos", size: 7.5), name: "Cosine", shift: "cos⁻¹"),
+            KeySpec(.tan, c[3], Layout.functionRow2, fn, .light, .text("tan", size: 7.5), name: "Tangent", shift: "tan⁻¹"),
+            KeySpec(.openParenthesis, c[4], Layout.functionRow2, fn, .light, .text("(", size: 9), name: "Open parenthesis", shift: "="),
+            KeySpec(.closeParenthesis, c[5], Layout.functionRow2, fn, .light, .text(")", size: 9), name: "Close parenthesis", shift: ";"),
+
+            // Number bands
+            KeySpec(.digit(7), n[0], r[0], num, .light, .text("7", size: digitSize), name: "7", shift: "π"),
+            KeySpec(.digit(8), n[1], r[0], num, .light, .text("8", size: digitSize), name: "8", shift: "e"),
+            KeySpec(.digit(9), n[2], r[0], num, .light, .text("9", size: digitSize), name: "9"),
+            KeySpec(.delete, n[3], r[0], num, .light, .symbol("delete.left.fill", size: 10), name: "Delete", shift: "INS"),
+            KeySpec(.allClear, n[4], r[0], num, .light, .text("AC", size: 10), name: "All clear", shift: "OFF"),
+
+            KeySpec(.digit(4), n[0], r[1], num, .light, .text("4", size: digitSize), name: "4", shift: "A"),
+            KeySpec(.digit(5), n[1], r[1], num, .light, .text("5", size: digitSize), name: "5", shift: "B"),
+            KeySpec(.digit(6), n[2], r[1], num, .light, .text("6", size: digitSize), name: "6", shift: "C"),
+            KeySpec(.multiply, n[3], r[1], num, .light, .text("×", size: 13), name: "Multiply"),
+            KeySpec(.divide, n[4], r[1], num, .light, .text("÷", size: 13), name: "Divide"),
+
+            KeySpec(.digit(1), n[0], r[2], num, .light, .text("1", size: digitSize), name: "1", shift: "D"),
+            KeySpec(.digit(2), n[1], r[2], num, .light, .text("2", size: digitSize), name: "2", shift: "E"),
+            KeySpec(.digit(3), n[2], r[2], num, .light, .text("3", size: digitSize), name: "3", shift: "F"),
+            KeySpec(.add, n[3], r[2], num, .light, .text("+", size: 13), name: "Add"),
+            KeySpec(.subtract, n[4], r[2], num, .light, .text("−", size: 13), name: "Subtract", shift: "(−)"),
+
+            KeySpec(.digit(0), n[0], r[3], num, .light, .text("0", size: digitSize), name: "0", shift: "𝑥"),
+            KeySpec(.decimalSeparator, n[1], r[3], num, .light, .text(",", size: digitSize), name: "Decimal comma", shift: "𝑦"),
+            KeySpec(.exponent, n[2], r[3], num, .light, .power(base: "×10", exponent: "■", size: 9), name: "Times ten to the power", shift: "𝑧"),
+            KeySpec(.format, n[3], r[3], num, .light, .format, name: "Format"),
+            KeySpec(.execute, n[4], r[3], num, .light, .text("EXE", size: 8.5), name: "Execute", shift: "≈")
+        ]
+    }()
+
+    static let labels: [SilkscreenLabel] = {
+        let c = Layout.topColumns
+        return [
+            SilkscreenLabel(text: "ON", center: CGPoint(x: c[0], y: 149), isShift: false),
+            SilkscreenLabel(text: "HOME", center: CGPoint(x: c[1], y: 149), isShift: false),
+            SilkscreenLabel(text: "SETTINGS", center: CGPoint(x: c[0], y: 175.5), isShift: false),
+            SilkscreenLabel(text: "SHIFT", center: CGPoint(x: c[0], y: 206.5), isShift: true),
+            SilkscreenLabel(text: "VARIABLE", center: CGPoint(x: c[1], y: 206.5), isShift: false),
+            SilkscreenLabel(text: "FUNCTION", center: CGPoint(x: c[2], y: 206.5), isShift: false),
+            SilkscreenLabel(text: "CATALOG", center: CGPoint(x: c[4], y: 206.5), isShift: false),
+            SilkscreenLabel(text: "TOOLS", center: CGPoint(x: c[5], y: 206.5), isShift: false)
+        ]
+    }()
+}
+
+// MARK: - Body
+
+private struct CalculatorBody: View {
+    let scale: CGFloat
+    let displayFrame: CalculatorDisplayFrame
+    let onKeyPress: (CalculatorKeyID) -> Void
+
+    var body: some View {
+        let s = scale
+
+        ZStack(alignment: .topLeading) {
+            Housing()
+
+            Text("fx-87DE CW")
+                .font(.system(size: 5.2 * s, weight: .heavy))
+                .foregroundStyle(Palette.marking)
+                .fixedSize()
+                .position(x: 40 * s, y: 41 * s)
+
+            SolarPanel()
+                .frame(width: 87 * s, height: 38 * s)
+                .position(x: 132.5 * s, y: 29 * s)
+
+            LCDPanel(frame: displayFrame, scale: s)
+                .frame(width: 168 * s, height: 78 * s)
+                .position(x: 98.5 * s, y: 97 * s)
+
+            CursorPadPlate()
+                .fill(Palette.cursorPlate)
+                .frame(width: 70 * s, height: 64 * s)
+                .position(x: 114 * s, y: 188.5 * s)
+
+            Capsule(style: .continuous)
+                .fill(Palette.cursorPlate)
+                .frame(width: (Layout.rocker.width + 3) * s, height: (Layout.rocker.height + 3) * s)
+                .position(x: Layout.rocker.midX * s, y: Layout.rocker.midY * s)
+
+            ForEach(Array(KeyMap.labels.enumerated()), id: \.offset) { item in
+                Text(item.element.text)
+                    .font(.system(size: 3.6 * s, weight: .heavy))
+                    .tracking(0.1 * s)
+                    .foregroundStyle(item.element.isShift ? Palette.shiftLegend : Palette.marking)
+                    .fixedSize()
+                    .position(x: item.element.center.x * s, y: item.element.center.y * s)
+                    .accessibilityHidden(true)
             }
 
-            Spacer(minLength: 0)
+            ForEach(KeyMap.keys) { key in
+                if let legend = key.shiftLegend {
+                    ShiftLegend(text: legend, scale: s)
+                        .position(
+                            x: (key.center.x - key.shape.size.width / 2 + 1) * s,
+                            y: (key.center.y - key.shape.size.height / 2 - 3.5) * s
+                        )
+                }
 
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                KeyCap(key: key, scale: s, onPress: onKeyPress)
+                    .frame(width: key.shape.size.width * s, height: key.shape.size.height * s)
+                    .position(x: key.center.x * s, y: key.center.y * s)
+            }
+        }
+        .frame(width: Layout.bodySize.width * s, height: Layout.bodySize.height * s)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("fx-87DE CW calculator")
+    }
+}
+
+private struct Housing: View {
+    var body: some View {
+        GeometryReader { geometry in
+            let radius = geometry.size.width * 0.11
+
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: [Palette.solarTop, Palette.solarBottom],
+                        colors: [Palette.shellHighlight, Palette.shell, Palette.shellShadow],
                         startPoint: .top,
                         endPoint: .bottom
                     )
                 )
                 .overlay {
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .stroke(Color.black.opacity(0.7), lineWidth: 2)
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .stroke(Palette.shellEdge, lineWidth: geometry.size.width * 0.006)
                 }
-                .frame(width: 100, height: 34)
-                .accessibilityHidden(true)
+                .overlay {
+                    RoundedRectangle(cornerRadius: radius * 0.9, style: .continuous)
+                        .stroke(Color.black.opacity(0.55), lineWidth: geometry.size.width * 0.008)
+                        .padding(geometry.size.width * 0.015)
+                }
+                .shadow(color: .black.opacity(0.45), radius: 24, x: 0, y: 18)
         }
-        .frame(height: 42)
     }
 }
+
+private struct SolarPanel: View {
+    var body: some View {
+        GeometryReader { geometry in
+            let radius = geometry.size.height * 0.09
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [Palette.solarTop, Palette.solarBottom],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .stroke(Color.black.opacity(0.8), lineWidth: geometry.size.height * 0.04)
+                }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Cross-shaped dark plate behind the cursor keys.
+private struct CursorPadPlate: Shape {
+    func path(in rect: CGRect) -> Path {
+        let barThickness = rect.height * 0.42
+        var path = Path()
+        path.addRoundedRect(
+            in: CGRect(x: rect.minX, y: rect.midY - barThickness / 2 - rect.height * 0.08, width: rect.width, height: barThickness),
+            cornerSize: CGSize(width: barThickness / 2, height: barThickness / 2),
+            style: .continuous
+        )
+        path.addRoundedRect(
+            in: CGRect(x: rect.midX - barThickness / 2, y: rect.minY, width: barThickness, height: rect.height),
+            cornerSize: CGSize(width: barThickness / 2, height: barThickness / 2),
+            style: .continuous
+        )
+        return path
+    }
+}
+
+// MARK: - LCD
 
 private struct LCDPanel: View {
-    private let sampleRows = [
-        "A       B       C       D",
-        "176.2   175.8   176.1   176.2",
-        "177.0   175.6   176.0   177.1",
-        "175.4   176.9   177.2   176.7",
-        "176.4   176.2   176.1   177.0"
-    ]
+    let frame: CalculatorDisplayFrame
+    let scale: CGFloat
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 8) {
-                Text("D")
-                Text("M")
-                Text("FIX")
-                Spacer()
-                Text("▶")
+        let s = scale
+
+        ZStack {
+            RoundedRectangle(cornerRadius: 4 * s, style: .continuous)
+                .fill(Palette.lcdBezel)
+
+            ZStack {
+                Rectangle().fill(Palette.lcd)
+                DotMatrix(frame: frame)
+                    .frame(width: 152 * s, height: 152 * s * CGFloat(CalculatorDisplayFrame.height) / CGFloat(CalculatorDisplayFrame.width))
             }
-            .font(.system(size: 8, weight: .medium, design: .monospaced))
-
-            Rectangle()
-                .fill(Palette.lcdInk.opacity(0.28))
-                .frame(height: 1)
-
-            ForEach(Array(sampleRows.enumerated()), id: \.offset) { item in
-                Text(item.element)
-                    .font(.system(size: item.offset == 0 ? 8 : 7, weight: item.offset == 0 ? .bold : .regular, design: .monospaced))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 2)
-                    .background(item.offset == 4 ? Palette.lcdSelection : .clear)
-            }
-
-            Spacer(minLength: 0)
-
-            Text("Mean(D1:D40)")
-                .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                .frame(maxWidth: .infinity, alignment: .trailing)
-        }
-        .foregroundStyle(Palette.lcdInk)
-        .padding(12)
-        .background(Palette.lcd)
-        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .stroke(Palette.lcdFrame, lineWidth: 3)
+            .frame(width: 160 * s, height: 62 * s)
+            .clipShape(RoundedRectangle(cornerRadius: 1.5 * s, style: .continuous))
+            .offset(y: -5 * s)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Static illustrative calculator display")
+        .accessibilityLabel("Calculator display")
     }
 }
 
-private struct CalculatorKeypad: View {
-    private let columns = Array(
-        repeating: GridItem(.flexible(), spacing: 7, alignment: .center),
-        count: 5
-    )
-
-    private let keys: [CalculatorKey] = [
-        .init("ON", legend: "POWER", tone: .navigation),
-        .init("HOME", tone: .navigation),
-        .init("▲", tone: .navigation),
-        .init("▼", tone: .navigation),
-        .init("TOOLS", tone: .navigation),
-
-        .init("SETUP", legend: "SHIFT", tone: .navigation),
-        .init("VARIABLE", legend: "ALPHA", tone: .navigation),
-        .init("FUNCTION", tone: .navigation),
-        .init("CATALOG", tone: .navigation),
-        .init("MENU", tone: .navigation),
-
-        .init("x", legend: "variable", tone: .light),
-        .init("a/b", legend: "fraction", tone: .light),
-        .init("√", legend: "root", tone: .light),
-        .init("x²", legend: "power", tone: .light),
-        .init("log", tone: .light),
-
-        .init("Ans", tone: .light),
-        .init("sin", tone: .light),
-        .init("cos", tone: .light),
-        .init("tan", tone: .light),
-        .init("ln", tone: .light),
-
-        .init("7", tone: .number),
-        .init("8", tone: .number),
-        .init("9", tone: .number),
-        .init("×", tone: .operation),
-        .init("AC", tone: .light),
-
-        .init("4", tone: .number),
-        .init("5", tone: .number),
-        .init("6", tone: .number),
-        .init("+", tone: .operation),
-        .init("−", tone: .operation),
-
-        .init("1", tone: .number),
-        .init("2", tone: .number),
-        .init("3", tone: .number),
-        .init("÷", tone: .operation),
-        .init("EXE", tone: .blue),
-
-        .init("0", tone: .number),
-        .init(".", tone: .number),
-        .init("(-)", tone: .number),
-        .init("×10ˣ", tone: .light),
-        .init("FORMAT", tone: .blue)
-    ]
+private struct DotMatrix: View {
+    let frame: CalculatorDisplayFrame
 
     var body: some View {
-        LazyVGrid(columns: columns, spacing: 7) {
-            ForEach(Array(keys.enumerated()), id: \.offset) { item in
-                CalculatorKeyButton(key: item.element)
-                    .aspectRatio(1.2, contentMode: .fit)
-            }
-        }
-    }
-}
+        Canvas { context, size in
+            let columns = CalculatorDisplayFrame.width
+            let rows = CalculatorDisplayFrame.height
+            let pitchX = size.width / CGFloat(columns)
+            let pitchY = size.height / CGFloat(rows)
+            let inset = min(pitchX, pitchY) * 0.09
 
-private struct CalculatorKey {
-    let label: String
-    let legend: String?
-    let tone: KeyTone
+            var inactive = Path()
+            var active = Path()
 
-    init(_ label: String, legend: String? = nil, tone: KeyTone) {
-        self.label = label
-        self.legend = legend
-        self.tone = tone
-    }
-}
-
-private enum KeyTone: Equatable {
-    case navigation
-    case light
-    case number
-    case operation
-    case blue
-}
-
-private struct CalculatorKeyButton: View {
-    let key: CalculatorKey
-
-    var body: some View {
-        Button(action: {}) {
-            VStack(spacing: 1) {
-                if let legend = key.legend {
-                    Text(legend)
-                        .font(.system(size: 6, weight: .medium, design: .rounded))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+            for row in 0..<rows {
+                for column in 0..<columns {
+                    let rect = CGRect(
+                        x: CGFloat(column) * pitchX + inset,
+                        y: CGFloat(row) * pitchY + inset,
+                        width: pitchX - inset * 2,
+                        height: pitchY - inset * 2
+                    )
+                    if frame.isActive(row: row, column: column) {
+                        active.addRect(rect)
+                    } else {
+                        inactive.addRect(rect)
+                    }
                 }
-
-                Text(key.label)
-                    .font(.system(size: key.tone == .navigation ? 8 : 15, weight: .semibold, design: .rounded))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(Circle())
+
+            context.fill(inactive, with: .color(Palette.lcdInk.opacity(0.045)))
+            context.fill(active, with: .color(Palette.lcdInk))
         }
-        .buttonStyle(CalculatorButtonStyle(tone: key.tone))
-        .accessibilityLabel(key.legend.map { "\(key.label), \($0)" } ?? key.label)
-        .accessibilityIdentifier("calculator-key-\(key.label.lowercased())")
-        .help("Visual prototype key; calculator behavior is not implemented")
     }
 }
 
-private struct CalculatorButtonStyle: ButtonStyle {
-    let tone: KeyTone
+// MARK: - Keys
+
+private struct ShiftLegend: View {
+    let text: String
+    let scale: CGFloat
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 4.4 * scale, weight: .semibold))
+            .foregroundStyle(Palette.shiftLegend)
+            .fixedSize()
+            .accessibilityHidden(true)
+    }
+}
+
+private struct KeyCap: View {
+    let key: KeySpec
+    let scale: CGFloat
+    let onPress: (CalculatorKeyID) -> Void
+
+    var body: some View {
+        Button {
+            onPress(key.id)
+        } label: {
+            KeyGlyphView(glyph: key.glyph, scale: scale)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(KeyOutline(shape: key.shape))
+        }
+        .buttonStyle(KeyCapStyle(style: key.style, shape: key.shape, scale: scale))
+        .accessibilityLabel(key.shiftLegend.map { "\(key.name), shift \($0)" } ?? key.name)
+        .accessibilityIdentifier("calculator-key-\(key.id.identifier)")
+    }
+}
+
+private struct KeyGlyphView: View {
+    let glyph: KeyGlyph
+    let scale: CGFloat
+
+    var body: some View {
+        let s = scale
+
+        switch glyph {
+        case .none:
+            Color.clear
+
+        case .text(let text, let size, let italic):
+            Text(text)
+                .font(.system(size: size * s, weight: .medium, design: italic ? .serif : .default))
+                .italic(italic)
+                .lineLimit(1)
+                .fixedSize()
+
+        case .symbol(let name, let size):
+            Image(systemName: name)
+                .font(.system(size: size * s, weight: .semibold))
+
+        case .doubleChevron(let up):
+            VStack(spacing: -2.2 * s) {
+                Image(systemName: up ? "chevron.up" : "chevron.down")
+                Image(systemName: up ? "chevron.up" : "chevron.down")
+            }
+            .font(.system(size: 5.5 * s, weight: .bold))
+
+        case .fraction:
+            VStack(spacing: 0.9 * s) {
+                Rectangle().frame(width: 3.6 * s, height: 3.2 * s)
+                Rectangle().frame(width: 6 * s, height: 0.8 * s)
+                Rectangle().stroke(lineWidth: 0.7 * s).frame(width: 3.6 * s, height: 3.2 * s)
+            }
+
+        case .power(let base, let exponent, let size):
+            HStack(alignment: .top, spacing: 0.3 * s) {
+                Text(base)
+                    .font(.system(size: size * s, weight: .medium))
+                Text(exponent)
+                    .font(.system(size: size * 0.55 * s, weight: .semibold))
+                    .offset(y: -1.2 * s)
+            }
+            .fixedSize()
+
+        case .logBase:
+            HStack(alignment: .bottom, spacing: 0.3 * s) {
+                Text("log").font(.system(size: 6.5 * s, weight: .medium))
+                Text("■").font(.system(size: 3.4 * s)).offset(y: 0.8 * s)
+                Text("□").font(.system(size: 6 * s))
+            }
+            .fixedSize()
+
+        case .format:
+            ZStack {
+                Circle()
+                    .trim(from: 0.58, to: 0.92)
+                    .stroke(style: StrokeStyle(lineWidth: 0.5 * s, lineCap: .round))
+                    .frame(width: 18 * s, height: 18 * s)
+                Circle()
+                    .trim(from: 0.08, to: 0.42)
+                    .stroke(style: StrokeStyle(lineWidth: 0.5 * s, lineCap: .round))
+                    .frame(width: 18 * s, height: 18 * s)
+                Text("FORMAT")
+                    .font(.system(size: 4.6 * s, weight: .heavy))
+                    .fixedSize()
+            }
+        }
+    }
+}
+
+private struct KeyOutline: Shape {
+    let shape: KeyShape
+
+    func path(in rect: CGRect) -> Path {
+        switch shape {
+        case .circle:
+            return Circle().path(in: rect)
+        case .upperHalfCapsule:
+            return HalfCapsule(isUpper: true).path(in: rect)
+        case .lowerHalfCapsule:
+            return HalfCapsule(isUpper: false).path(in: rect)
+        }
+    }
+}
+
+/// One end of a vertical capsule, used for the two halves of the page-scroll rocker.
+private struct HalfCapsule: Shape {
+    let isUpper: Bool
+
+    func path(in rect: CGRect) -> Path {
+        let radius = rect.width / 2
+        let gap: CGFloat = rect.height * 0.03
+        var path = Path()
+
+        if isUpper {
+            path.move(to: CGPoint(x: rect.minX, y: rect.maxY - gap))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + radius))
+            path.addArc(center: CGPoint(x: rect.midX, y: rect.minY + radius), radius: radius, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - gap))
+        } else {
+            path.move(to: CGPoint(x: rect.minX, y: rect.minY + gap))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY - radius))
+            path.addArc(center: CGPoint(x: rect.midX, y: rect.maxY - radius), radius: radius, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: true)
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + gap))
+        }
+        path.closeSubpath()
+        return path
+    }
+}
+
+private struct KeyCapStyle: ButtonStyle {
+    let style: KeyStyle
+    let shape: KeyShape
+    let scale: CGFloat
 
     func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
+        let outline = KeyOutline(shape: shape)
+
         configuration.label
             .foregroundStyle(foreground)
             .background {
-                Circle()
+                outline
                     .fill(
                         LinearGradient(
-                            colors: [background.opacity(1), background.opacity(0.84)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
+                            colors: [top, bottom],
+                            startPoint: .top,
+                            endPoint: .bottom
                         )
                     )
                     .overlay {
-                        Circle()
-                            .stroke(Color.black.opacity(0.6), lineWidth: 1)
+                        outline.stroke(Color.black.opacity(0.65), lineWidth: 0.5 * scale)
                     }
                     .shadow(
-                        color: .black.opacity(configuration.isPressed ? 0.15 : 0.34),
-                        radius: configuration.isPressed ? 1 : 3,
+                        color: .black.opacity(pressed ? 0.2 : 0.5),
+                        radius: (pressed ? 0.3 : 0.9) * scale,
                         x: 0,
-                        y: configuration.isPressed ? 1 : 3
+                        y: (pressed ? 0.3 : 1.1) * scale
                     )
             }
-            .scaleEffect(configuration.isPressed ? 0.95 : 1)
-            .offset(y: configuration.isPressed ? 2 : 0)
-            .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
+            .brightness(pressed ? -0.08 : 0)
+            .scaleEffect(pressed ? 0.95 : 1)
+            .offset(y: pressed ? 0.6 * scale : 0)
+            .animation(.easeOut(duration: 0.08), value: pressed)
     }
 
-    private var background: Color {
-        switch tone {
-        case .navigation: return Palette.navKey
+    private var top: Color {
+        switch style {
+        case .dark: return Palette.darkKeyTop
+        case .light: return Palette.lightKeyTop
+        case .shift: return Palette.shiftKeyTop
+        }
+    }
+
+    private var bottom: Color {
+        switch style {
+        case .dark: return Palette.darkKey
         case .light: return Palette.lightKey
-        case .number: return Palette.numberKey
-        case .operation: return Palette.operatorKey
-        case .blue: return Palette.blueKey
+        case .shift: return Palette.shiftKey
         }
     }
 
     private var foreground: Color {
-        switch tone {
-        case .navigation, .blue: return .white
-        case .light, .number, .operation: return Palette.keyInk
+        switch style {
+        case .dark: return Palette.darkKeyInk
+        case .light: return Palette.lightKeyInk
+        case .shift: return Palette.shiftKeyInk
         }
     }
 }
 
+// MARK: - Palette
+
 private enum Palette {
     static let window = Color(red: 0.08, green: 0.09, blue: 0.11)
-    static let shell = Color(red: 0.22, green: 0.23, blue: 0.24)
-    static let shellHighlight = Color(red: 0.31, green: 0.32, blue: 0.33)
-    static let shellShadow = Color(red: 0.15, green: 0.16, blue: 0.17)
-    static let shellEdge = Color(red: 0.43, green: 0.44, blue: 0.45)
-    static let marking = Color(red: 0.92, green: 0.92, blue: 0.89)
-    static let silkscreen = Color(red: 0.72, green: 0.73, blue: 0.70)
-    static let solarTop = Color(red: 0.12, green: 0.10, blue: 0.10)
-    static let solarBottom = Color(red: 0.20, green: 0.13, blue: 0.13)
-    static let lcd = Color(red: 0.79, green: 0.85, blue: 0.81)
-    static let lcdInk = Color(red: 0.12, green: 0.16, blue: 0.15)
-    static let lcdFrame = Color(red: 0.10, green: 0.12, blue: 0.12)
-    static let lcdSelection = Color(red: 0.60, green: 0.69, blue: 0.65)
-    static let navKey = Color(red: 0.23, green: 0.24, blue: 0.25)
-    static let lightKey = Color(red: 0.80, green: 0.81, blue: 0.79)
-    static let numberKey = Color(red: 0.89, green: 0.89, blue: 0.87)
-    static let operatorKey = Color(red: 0.77, green: 0.78, blue: 0.76)
-    static let blueKey = Color(red: 0.16, green: 0.35, blue: 0.68)
-    static let keyInk = Color(red: 0.10, green: 0.11, blue: 0.12)
+    static let shell = Color(red: 0.16, green: 0.165, blue: 0.175)
+    static let shellHighlight = Color(red: 0.21, green: 0.215, blue: 0.225)
+    static let shellShadow = Color(red: 0.12, green: 0.125, blue: 0.13)
+    static let shellEdge = Color(red: 0.32, green: 0.33, blue: 0.34)
+    static let marking = Color(red: 0.90, green: 0.90, blue: 0.88)
+    static let solarTop = Color(red: 0.17, green: 0.07, blue: 0.06)
+    static let solarBottom = Color(red: 0.10, green: 0.04, blue: 0.04)
+    static let lcd = Color(red: 0.83, green: 0.86, blue: 0.84)
+    static let lcdInk = Color(red: 0.08, green: 0.09, blue: 0.09)
+    static let lcdBezel = Color(red: 0.07, green: 0.075, blue: 0.08)
+    static let cursorPlate = Color(red: 0.07, green: 0.07, blue: 0.075)
+    static let darkKeyTop = Color(red: 0.19, green: 0.195, blue: 0.20)
+    static let darkKey = Color(red: 0.11, green: 0.115, blue: 0.12)
+    static let darkKeyInk = Color(red: 0.62, green: 0.63, blue: 0.64)
+    static let lightKeyTop = Color(red: 0.90, green: 0.90, blue: 0.89)
+    static let lightKey = Color(red: 0.80, green: 0.80, blue: 0.79)
+    static let lightKeyInk = Color(red: 0.10, green: 0.10, blue: 0.11)
+    static let shiftKeyTop = Color(red: 0.20, green: 0.38, blue: 0.92)
+    static let shiftKey = Color(red: 0.10, green: 0.25, blue: 0.75)
+    static let shiftKeyInk = Color(red: 0.72, green: 0.80, blue: 1.0)
+    static let shiftLegend = Color(red: 0.36, green: 0.50, blue: 0.85)
 }

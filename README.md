@@ -15,7 +15,7 @@ Open `Fx87DECWEmulator.xcodeproj` in Xcode, select the `Fx87DECWEmulator` scheme
 swift run
 ```
 
-The Xcode target builds a normal macOS `.app`. The app is self-contained and does not make network requests. There is no calculation backend, settings engine, or persistence yet.
+The Xcode target builds a normal macOS `.app`. The app is self-contained and does not make network requests. There is no calculation backend, settings engine, or persistence yet. The keypad follows the real fx-87DE CW layout (48 key targets) and the display is a blank 192 × 63 dot matrix.
 
 ## Scope and design notes
 

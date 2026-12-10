@@ -10,7 +10,9 @@ This project is in the private GitHub repository [ClarkLiam/fx-87de-cw-emulator]
 - Calculator-like portrait housing, static display, key rows, accessibility labels, and visual key press feedback.
 - Xcode app target plus Swift Package manifest, README, plan, and original visual design notes.
 - No calculations, expression input, functional settings, persistence, or runtime network access.
-- Forty decorative keys laid out in eight rows of five.
+- 48 key targets in nine bands, positioned from the reference photo, plus a blank 192 × 63 dot-matrix LCD.
+- Each key sends a `CalculatorKeyID` to a no-op handler, ready for an engine.
+- Built and screenshot-checked on macOS with `swift build` and `xcodebuild` (2026-12-10).
 
 ## Validation
 
