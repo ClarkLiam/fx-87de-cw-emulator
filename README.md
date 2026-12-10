@@ -22,3 +22,13 @@ The Xcode target builds a normal macOS `.app`. The app is self-contained and doe
 The SwiftUI interface draws the housing, screen, and keys with native shapes and text. It does not bundle the supplied reference image or reproduce the supplied manual. See [`docs/visual-design-spec.md`](docs/visual-design-spec.md) for the original visual notes and [`HANDOFF.md`](HANDOFF.md) for project status and next steps.
 
 This is an independent visual prototype, not an official Casio product and not an exact functional emulator.
+
+The reference hardware and display acceptance target is recorded in [`docs/hardware-layout-target.md`](docs/hardware-layout-target.md). The planned UI-to-engine boundary is documented in [`docs/frontend-backend-contract.md`](docs/frontend-backend-contract.md).
+
+## App icon
+
+The macOS target uses original, logo-free calculator artwork in `Sources/Fx87DECWEmulator/Assets.xcassets`. Regenerate the icon sizes with:
+
+```sh
+python3 Scripts/generate_app_icon.py
+```

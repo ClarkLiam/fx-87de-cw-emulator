@@ -9,6 +9,9 @@ let package = Package(
         .executable(name: "Fx87DECWEmulator", targets: ["Fx87DECWEmulator"])
     ],
     targets: [
-        .executableTarget(name: "Fx87DECWEmulator")
+        .executableTarget(
+            name: "Fx87DECWEmulator",
+            resources: [.process("Assets.xcassets")]
+        )
     ]
 )
