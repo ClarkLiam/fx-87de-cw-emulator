@@ -17,6 +17,26 @@ enum CalculatorKeyID: Hashable {
         default: return String(describing: self)
         }
     }
+
+    /// Every physical key of the fx-87DE CW.
+    static let allKeys: [CalculatorKeyID] = [
+        .on, .home, .settings, .back, .pageUp, .pageDown,
+        .cursorUp, .cursorDown, .cursorLeft, .cursorRight, .ok,
+        .shift, .variable, .function, .catalog, .tools,
+        .variableX, .fraction, .squareRoot, .power, .square, .logBase,
+        .ans, .sin, .cos, .tan, .openParenthesis, .closeParenthesis
+    ] + (0...9).map { .digit($0) } + [
+        .delete, .allClear, .multiply, .divide, .add, .subtract,
+        .decimalSeparator, .exponent, .format, .execute
+    ]
+
+    private static let byIdentifier = Dictionary(uniqueKeysWithValues: allKeys.map { ($0.identifier, $0) })
+
+    /// Looks a key up by its stable identifier (as stored in key bindings).
+    init?(identifier: String) {
+        guard let key = Self.byIdentifier[identifier] else { return nil }
+        self = key
+    }
 }
 
 /// Immutable monochrome LCD frame: 192 × 63 pixels, row-major.

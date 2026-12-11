@@ -56,6 +56,8 @@ enum AppKind: CaseIterable, Equatable {
 final class CalculatorCore {
     private(set) var isOn = true
     private(set) var isShifted = false
+    /// Shows the ALPHA indicator. Set by keypads that have an ALPHA key (fx-87DE X); the engine itself has no ALPHA layer.
+    var showsAlphaIndicator = false
     var settings = CalculatorSettings()
     var answer: Value = .zero
     var variables: [Character: Value] = CalculatorCore.emptyVariables
@@ -285,6 +287,11 @@ final class CalculatorCore {
         if isShifted {
             canvas.fillRect(x: x, y: 0, width: 5, height: 7)
             canvas.draw("S", x: x + 1, y: 1, font: .mini, inverted: true)
+            x += 7
+        }
+        if showsAlphaIndicator {
+            canvas.fillRect(x: x, y: 0, width: 5, height: 7)
+            canvas.draw("A", x: x + 1, y: 1, font: .mini, inverted: true)
             x += 7
         }
         if settings.inputOutput.isMathInput {
