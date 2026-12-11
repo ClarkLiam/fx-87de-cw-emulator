@@ -34,6 +34,12 @@
 		5A000000000000000000001A /* MenuScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B000000000000000000001A /* MenuScreen.swift */; };
 		5A000000000000000000001B /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B000000000000000000001B /* Settings.swift */; };
 		A10000000000000000000002 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000003 /* Assets.xcassets */; };
+		5A000000000000000000001C /* CalculatorParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B000000000000000000001C /* CalculatorParts.swift */; };
+		5A000000000000000000001D /* FX87DECWFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B000000000000000000001D /* FX87DECWFace.swift */; };
+		5A000000000000000000001E /* FX87DEXFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B000000000000000000001E /* FX87DEXFace.swift */; };
+		5A000000000000000000001F /* KeyBindings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B000000000000000000001F /* KeyBindings.swift */; };
+		5A0000000000000000000020 /* KeyBindingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000020 /* KeyBindingsView.swift */; };
+		5A0000000000000000000021 /* FX87DEXKeypad.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000021 /* FX87DEXKeypad.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -66,6 +72,12 @@
 		5B000000000000000000001B /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Settings.swift; sourceTree = "<group>"; };
 		B10000000000000000000002 /* Fx87DECWEmulator.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Fx87DECWEmulator.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10000000000000000000003 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Sources/Fx87DECWEmulator/Assets.xcassets; sourceTree = "<group>"; };
+		5B000000000000000000001C /* CalculatorParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/UI/CalculatorParts.swift; sourceTree = "<group>"; };
+		5B000000000000000000001D /* FX87DECWFace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/UI/FX87DECWFace.swift; sourceTree = "<group>"; };
+		5B000000000000000000001E /* FX87DEXFace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/UI/FX87DEXFace.swift; sourceTree = "<group>"; };
+		5B000000000000000000001F /* KeyBindings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/KeyBindings/KeyBindings.swift; sourceTree = "<group>"; };
+		5B0000000000000000000020 /* KeyBindingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/KeyBindings/KeyBindingsView.swift; sourceTree = "<group>"; };
+		5B0000000000000000000021 /* FX87DEXKeypad.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Fx87DECWEmulator/Engine/Models/FX87DEXKeypad.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -108,6 +120,12 @@
 				5B0000000000000000000019 /* HomeScreen.swift */,
 				5B000000000000000000001A /* MenuScreen.swift */,
 				5B000000000000000000001B /* Settings.swift */,
+				5B000000000000000000001C /* CalculatorParts.swift */,
+				5B000000000000000000001D /* FX87DECWFace.swift */,
+				5B000000000000000000001E /* FX87DEXFace.swift */,
+				5B000000000000000000001F /* KeyBindings.swift */,
+				5B0000000000000000000020 /* KeyBindingsView.swift */,
+				5B0000000000000000000021 /* FX87DEXKeypad.swift */,
 				B10000000000000000000003 /* Assets.xcassets */,
 				D10000000000000000000002 /* Products */,
 			);
@@ -173,6 +191,12 @@
 				5A0000000000000000000019 /* HomeScreen.swift in Sources */,
 				5A000000000000000000001A /* MenuScreen.swift in Sources */,
 				5A000000000000000000001B /* Settings.swift in Sources */,
+				5A000000000000000000001C /* CalculatorParts.swift in Sources */,
+				5A000000000000000000001D /* FX87DECWFace.swift in Sources */,
+				5A000000000000000000001E /* FX87DEXFace.swift in Sources */,
+				5A000000000000000000001F /* KeyBindings.swift in Sources */,
+				5A0000000000000000000020 /* KeyBindingsView.swift in Sources */,
+				5A0000000000000000000021 /* FX87DEXKeypad.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
