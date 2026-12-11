@@ -25,16 +25,22 @@ struct Fx87DECWEmulatorApp: App {
 
                 Divider()
 
-                Button("Key Bindings…") { AppState.openSettings() }
+                OpenKeyBindingsButton()
                     .keyboardShortcut(",", modifiers: [.command, .shift])
+            }
+            // App menu > Settings… (⌘,) opens the key-binding window too.
+            CommandGroup(replacing: .appSettings) {
+                OpenKeyBindingsButton(title: "Settings…")
+                    .keyboardShortcut(",", modifiers: .command)
             }
         }
 
-        Settings {
+        Window("Key Bindings", id: KeyBindingsView.windowID) {
             KeyBindingsView()
                 .environmentObject(appState)
                 .environmentObject(appState.keyBindings)
         }
+        .defaultSize(width: 680, height: 760)
     }
 }
 
@@ -57,11 +63,6 @@ final class AppState: ObservableObject {
     }
 
     var controller: CalculatorController { controllers[model]! }
-
-    static func openSettings() {
-        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
-        NSApp.activate(ignoringOtherApps: true)
-    }
 }
 
 // MARK: - Controller
@@ -164,12 +165,8 @@ private struct CalculatorWindow: View {
                     .help("Switch calculator (⌘1, ⌘2)")
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        AppState.openSettings()
-                    } label: {
-                        Label("Key Bindings", systemImage: "keyboard")
-                    }
-                    .help("Change and add keyboard bindings (⇧⌘,)")
+                    OpenKeyBindingsButton(title: "Key Bindings", systemImage: "keyboard")
+                        .help("Show every calculator key and its keyboard binding (⇧⌘,)")
                 }
             }
             .onAppear {

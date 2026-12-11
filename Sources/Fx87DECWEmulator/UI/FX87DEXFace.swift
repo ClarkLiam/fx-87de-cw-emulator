@@ -105,7 +105,7 @@ enum XKeyMap {
         ]
     }()
 
-    static let keyOptions: [KeyOption] = keys.map { KeyOption(id: $0.id, name: $0.name) }
+    static let keyOptions: [KeyOption] = keys.map { KeyOption(id: $0.id, name: $0.name, shiftLegend: $0.shiftLegend) }
 
     static let labels: [SilkscreenLabel] = {
         let c = XLayout.roundColumns

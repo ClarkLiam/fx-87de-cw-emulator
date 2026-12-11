@@ -50,9 +50,9 @@ Switch between models from the toolbar, the **Calculator** menu, or with ⌘1 / 
 
 The Mac keyboard drives the calculator. The defaults are: digits, `+ - * / ( ) ^ ,`, Return = EXE / =, Backspace = DEL, Esc = AC, arrows, `s c t r l` = sin cos tan √ log, `p` = π, `e` = ×10ˣ, `a` = Ans, `x`, `;` (and `n` = ln on the X).
 
-Open **Calculator > Key Bindings…** (⇧⌘,), the keyboard button in the toolbar, or Settings (⌘,) to change them. Bindings are stored separately for each model. Any Mac key, optionally with ⌃ or ⌥, can press one calculator key or a sequence (for example SHIFT then 7). Recording a key that's already bound replaces the old binding. **Restore Defaults** resets the selected model.
+Open **Calculator > Key Bindings…** (⇧⌘,), the keyboard button in the toolbar, or Settings (⌘,). Any of these opens the Key Bindings window, which lists every key of the selected calculator, with its SHIFT function and the Mac keys bound to it. Click **+** next to a key and press a Mac key to add one; click the **×** on a Mac key to remove it. A calculator key can have several Mac keys, and you can use ⌃ or ⌥ with them. The **Key sequences** section binds one Mac key to several calculator keys, for example SHIFT then 7. Bindings are stored separately for each model, and recording a Mac key that's already in use moves it to the new key. **Restore Defaults** resets the selected model.
 
-While SHIFT is active, pressed either on the calculator or by tapping the Mac ⇧ Shift key on its own, every key that has a SHIFT function shows that function on its face in blue, and the SHIFT key lights up. Holding Shift to type a character (for example `*`) doesn't count as a tap. You can turn the Shift tap off in the Key Bindings settings.
+While SHIFT is active, pressed either on the calculator or by tapping the Mac ⇧ Shift key on its own, every key that has a SHIFT function shows that function on its face in blue, and the SHIFT key lights up. Holding Shift to type a character (for example `*`) doesn't count as a tap. You can turn the Shift tap off in the Key Bindings window.
 
 Known gaps and approximations:
 - Results use Double arithmetic (about 15 digits), not Casio's internal precision; exact forms cover fractions, two-term surds and π multiples.

@@ -94,6 +94,8 @@ struct KeySpec: Identifiable {
 struct KeyOption: Identifiable, Hashable {
     let id: String
     let name: String
+    /// SHIFT function printed above the key, if any.
+    var shiftLegend: String? = nil
 }
 
 struct SilkscreenLabel {
