@@ -1,6 +1,6 @@
-# fx-87DE CW Visual Prototype
+# fx-87DE CW Emulator
 
-A native SwiftUI macOS visual prototype inspired by the layout of the fx-87DE CW scientific calculator. This first increment is **visual only**: key presses animate, but the keys do not perform calculations or change the display.
+A native SwiftUI macOS emulator of the Casio fx-87DE CW scientific calculator: the 48-key layout of the real device, a 192 × 63 dot-matrix LCD, and a pure-Swift engine that implements the calculator's apps and menus as described in the German user manual.
 
 ## Requirements
 
@@ -15,15 +15,50 @@ Open `Fx87DECWEmulator.xcodeproj` in Xcode, select the `Fx87DECWEmulator` scheme
 swift run
 ```
 
-The Xcode target builds a normal macOS `.app`. The app is self-contained and does not make network requests. There is no calculation backend, settings engine, or persistence yet.
+The Xcode target builds a normal macOS `.app`. The app is self-contained and does not make network requests. The keypad follows the real fx-87DE CW layout (48 key targets) and drives a 192 × 63 dot-matrix display.
+
+## Features
+
+All seven apps of the fx-87DE CW, reached through HOME:
+
+- **Berechnung**: Mathe -> Mathe textbook input and output (fractions, √, powers, log bases, Σ, Π, |x|, recurring decimals), plus the Mathe -> Dezimal, Linear -> Linear and Linear -> Dezimal modes. Exact results as fractions, surds and π multiples. FORMAT (decimal, prime factors, recurring decimals, improper or mixed fractions, ENG, sexagesimal). History (30 entries), Ans, variables A–F, x, y, z, f(x) and g(x), ÷R, Pol/Rec, Verifizieren, scientific constants, unit conversions.
+- **Statistik**: 1- and 2-variable data editor (optional Freq column, insert/delete/sort rows), result lists, and seven regression types (y=ax+b, ax²+bx+c, a+b·ln x, a·e^(bx), a·b^x, a·x^b, a+b/x). A Statistik-Rechn. screen uses x̄, σx, Q1, ŷ and the other statistics variables in calculations.
+- **Verteilung**: binomial, normal and Poisson densities and cumulative distributions, plus the inverse normal. Data comes from a list of up to 45 values or a single value; parameters are kept between calculations.
+- **Tabellenk.**: a 5 × 45 spreadsheet with constants and formulas, relative and `$` absolute references, Min/Max/Mean/Sum over ranges, Zellen-Auswahl, cut/copy and paste, Mit Formel/Wert füllen, Autom. Berechn., Zelle anzeigen, Neu berechnen and verfüg. Speicher.
+- **Wertetab.**: tables of f(x) and/or g(x) with a range, a table type (30 or 45 rows), row editing, ± step fill and Verifizieren.
+- **Basis-N**: 32-bit integer calculations in decimal, hexadecimal, binary and octal (FORMAT cycles the base). Includes the logic operators Neg, Not, and, or, xor, xnor and the d/h/b/o prefixes.
+- **Mathebox**:
+  - Würfelwurf and Münzwurf simulations, with list and relative-frequency screens and reproducible results via Gleiches Erg #1–#3.
+  - Zahlengerade: up to three (in)equalities on a scrollable number line, with Einstellfenster.
+  - Kreis: unit circle, semicircle and clock views with exact trig values.
+
+Calculator-wide features:
+- SETTINGS: the full menu tree, including input/output, angle unit, number format, fraction display, contrast, auto power-off and reset.
+- CATALOG, TOOLS, VARIABLE and FUNCTION menus.
+- A QR code (SHIFT + x on the calculator).
+- German error dialogs.
+- One-shot SHIFT; SHIFT AC turns the calculator off and ON turns it back on.
+
+The Mac keyboard works too: digits, `+ - * / ( ) ^ ,`, Return = EXE, Backspace = DEL, Esc = AC, arrows, `s c t r l` = sin cos tan √ log, `p` = π, `e` = ×10ˣ, `a` = Ans, `x`, `;`.
+
+Known gaps and approximations:
+- Results use Double arithmetic (about 15 digits), not Casio's internal precision; exact forms cover fractions, two-term surds and π multiples.
+- The spreadsheet's total capacity (1700 bytes) is an assumption; the manual only gives per-cell byte costs.
+- Simulation results for Gleiches Erg #1–#3 are reproducible within the emulator but do not match a real calculator's sequence.
+
+## Tests
+
+```sh
+swift test
+```
 
 ## Scope and design notes
 
-The SwiftUI interface draws the housing, screen, and keys with native shapes and text. It does not bundle the supplied reference image or reproduce the supplied manual. See [`docs/visual-design-spec.md`](docs/visual-design-spec.md) for the original visual notes and [`HANDOFF.md`](HANDOFF.md) for project status and next steps.
+The SwiftUI interface draws the housing, screen, and keys with native shapes and text. The engine (`Sources/Fx87DECWEmulator/Engine/`) is independent of SwiftUI: key events go in, immutable LCD frames come out. See [`docs/visual-design-spec.md`](docs/visual-design-spec.md) for the original visual notes and [`HANDOFF.md`](HANDOFF.md) for project status and next steps.
 
-This is an independent visual prototype, not an official Casio product and not an exact functional emulator.
+This is an independent project, not an official Casio product.
 
-The reference hardware and display acceptance target is recorded in [`docs/hardware-layout-target.md`](docs/hardware-layout-target.md). The planned UI-to-engine boundary is documented in [`docs/frontend-backend-contract.md`](docs/frontend-backend-contract.md).
+The reference hardware and display acceptance target is recorded in [`docs/hardware-layout-target.md`](docs/hardware-layout-target.md). The UI-to-engine boundary is documented in [`docs/frontend-backend-contract.md`](docs/frontend-backend-contract.md).
 
 ## App icon
 
