@@ -73,6 +73,8 @@ final class CalculatorController: ObservableObject {
     @Published private(set) var displayFrame: CalculatorDisplayFrame
     /// SHIFT is active: the keypad shows every key's SHIFT function.
     @Published private(set) var isShifted = false
+    /// Latest Berechnung result, shown on the Touch Bar.
+    @Published private(set) var lastCalculation = "Last: —"
     private let core = CalculatorCore()
     private let xAdapter = FX87DEXAdapter()
     private var powerOffTimer: Timer?
@@ -80,6 +82,7 @@ final class CalculatorController: ObservableObject {
     init(model: CalculatorModel) {
         self.model = model
         displayFrame = core.displayFrame
+        updateLastCalculation()
         restartPowerOffTimer()
     }
 
@@ -95,7 +98,20 @@ final class CalculatorController: ObservableObject {
         }
         displayFrame = core.displayFrame
         isShifted = core.isShifted
+        updateLastCalculation()
         restartPowerOffTimer()
+    }
+
+    private func updateLastCalculation() {
+        guard let calculator = core.appScreen as? CalculateApp,
+              let entry = calculator.history.last else { return }
+        lastCalculation = "\(entry.input.linearText) = \(calculator.resultItems(entry, core: core).linearText)"
+    }
+
+    /// Key identifiers for the Touch Bar buttons (+ − × ÷ √ x² =) on this model's keypad.
+    var touchBarKeys: [String] {
+        let execute = model == .fx87DEX ? FX87DEXKeyID.equals.rawValue : CalculatorKeyID.execute.identifier
+        return ["add", "subtract", "multiply", "divide", "squareRoot", "square", execute]
     }
 
     /// Auto power-off after the configured minutes without a key press (SETTINGS > Ausschaltautom.).
@@ -211,6 +227,108 @@ private struct CalculatorScreen: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .background {
+            TouchBarInstaller(summary: controller.lastCalculation, keys: controller.touchBarKeys) { controller.press($0) }
+                .frame(width: 0, height: 0)
+        }
+    }
+}
+
+@MainActor
+private struct TouchBarInstaller: NSViewRepresentable {
+    let summary: String
+    let keys: [String]
+    let onKeyPress: (String) -> Void
+
+    func makeNSView(context: Context) -> CalculatorTouchBarView {
+        CalculatorTouchBarView(summary: summary, keys: keys, onKeyPress: onKeyPress)
+    }
+
+    func updateNSView(_ view: CalculatorTouchBarView, context: Context) {
+        view.summary = summary
+        view.keys = keys
+        view.onKeyPress = onKeyPress
+        view.refreshSummary()
+    }
+}
+
+@MainActor
+private final class CalculatorTouchBarView: NSView, NSTouchBarDelegate {
+    private enum Item {
+        static let summary = NSTouchBarItem.Identifier("com.fx87de.touchbar.summary")
+        static let add = NSTouchBarItem.Identifier("com.fx87de.touchbar.add")
+        static let subtract = NSTouchBarItem.Identifier("com.fx87de.touchbar.subtract")
+        static let multiply = NSTouchBarItem.Identifier("com.fx87de.touchbar.multiply")
+        static let divide = NSTouchBarItem.Identifier("com.fx87de.touchbar.divide")
+        static let squareRoot = NSTouchBarItem.Identifier("com.fx87de.touchbar.squareRoot")
+        static let square = NSTouchBarItem.Identifier("com.fx87de.touchbar.square")
+        static let execute = NSTouchBarItem.Identifier("com.fx87de.touchbar.execute")
+    }
+
+    var summary: String
+    /// Key identifiers for the buttons, in order: + − × ÷ √ x² =
+    var keys: [String]
+    var onKeyPress: (String) -> Void
+    private var summaryField: NSTextField?
+
+    init(summary: String, keys: [String], onKeyPress: @escaping (String) -> Void) {
+        self.summary = summary
+        self.keys = keys
+        self.onKeyPress = onKeyPress
+        super.init(frame: .zero)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        window?.touchBar = makeCalculatorTouchBar()
+    }
+
+    func refreshSummary() {
+        summaryField?.stringValue = summary
+    }
+
+    private func makeCalculatorTouchBar() -> NSTouchBar {
+        let touchBar = NSTouchBar()
+        touchBar.delegate = self
+        touchBar.customizationIdentifier = NSTouchBar.CustomizationIdentifier("com.fx87de.touchbar")
+        touchBar.defaultItemIdentifiers = [
+            Item.summary, .flexibleSpace, Item.add, Item.subtract, Item.multiply,
+            Item.divide, Item.squareRoot, Item.square, Item.execute
+        ]
+        return touchBar
+    }
+
+    func touchBar(_ touchBar: NSTouchBar, makeItemForIdentifier identifier: NSTouchBarItem.Identifier) -> NSTouchBarItem? {
+        if identifier == Item.summary {
+            let item = NSCustomTouchBarItem(identifier: identifier)
+            let field = NSTextField(labelWithString: summary)
+            field.frame = NSRect(x: 0, y: 0, width: 220, height: 30)
+            field.cell?.lineBreakMode = .byTruncatingTail
+            field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            item.view = field
+            summaryField = field
+            return item
+        }
+
+        let buttons: [(NSTouchBarItem.Identifier, String)] = [
+            (Item.add, "+"), (Item.subtract, "−"), (Item.multiply, "×"), (Item.divide, "÷"),
+            (Item.squareRoot, "√"), (Item.square, "x²"), (Item.execute, "=")
+        ]
+        guard let index = buttons.firstIndex(where: { $0.0 == identifier }) else { return nil }
+        let item = NSCustomTouchBarItem(identifier: identifier)
+        let button = NSButton(title: buttons[index].1, target: self, action: #selector(pressTouchBarKey(_:)))
+        button.tag = index
+        item.view = button
+        return item
+    }
+
+    @objc private func pressTouchBarKey(_ sender: NSButton) {
+        guard keys.indices.contains(sender.tag) else { return }
+        onKeyPress(keys[sender.tag])
     }
 }
 
