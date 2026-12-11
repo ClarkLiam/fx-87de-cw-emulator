@@ -37,12 +37,18 @@ final class CalculatorController: ObservableObject {
         powerOffTimer?.invalidate()
         let interval = TimeInterval(core.settings.autoPowerOffMinutes * 60)
         powerOffTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: false) { [weak self] _ in
+            // Copy the weak reference into a `let`: older Swift compilers (Xcode 15/16)
+            // reject touching the captured `weak var self` from inside the Task.
+            let controller = self
             Task { @MainActor in
-                guard let self else { return }
-                self.core.autoPowerOff()
-                self.displayFrame = self.core.displayFrame
+                controller?.autoPowerOff()
             }
         }
+    }
+
+    private func autoPowerOff() {
+        core.autoPowerOff()
+        displayFrame = core.displayFrame
     }
 }
 
@@ -66,7 +72,7 @@ private struct CalculatorWindow: View {
         .onAppear {
             keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
                 guard let keys = MacKeyboard.keys(for: event) else { return event }
-                keys.forEach(controller.press)
+                keys.forEach { controller.press($0) }
                 return nil
             }
         }
